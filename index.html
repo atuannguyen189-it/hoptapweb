@@ -54,11 +54,11 @@ body{max-width:none;min-height:100vh;font-family:ui-rounded,sans-serif;backgroun
 .sc{display:inline-block;background:#ffcc00;color:#7a2e00;font-weight:900;font-size:18px;padding:2px 10px;border-radius:99px}.sc.big{font-size:34px;padding:8px 22px}
 .att{display:flex;justify-content:space-between;margin:8px 0;font-size:24px;text-align:center}.att small{display:block;font-size:11px}
 body.lgn{background:radial-gradient(#ffffff22 4px,transparent 5px) 0 0/40px 40px,linear-gradient(160deg,#2f7bff,#6d28d9)}
-:root{padding-top:0;--top:max(30px,env(safe-area-inset-top,0px))}body{padding-top:var(--top)}
+:root{padding-top:0;--top:8px}body{padding-top:var(--top)}
 .bar{margin:calc(-1*var(--top)) -12px 10px;padding:var(--top) 12px 8px;font-size:18px;gap:8px}.bar .bk{font-size:22px;padding:0 6px}
 .pf{gap:12px;padding-bottom:10px;margin-bottom:8px}.pf .av.big{width:72px;height:72px;line-height:72px;font-size:40px}.pf h2{font-size:19px}.cam{width:28px;height:28px;line-height:24px;font-size:13px}
 details.c{border-radius:14px;border-width:1px;padding:0 14px}details.c summary{font-size:15px;padding:10px 0}
-@media(min-width:700px){body{max-width:640px;margin:0 auto}nav{max-width:640px;margin:auto}}
+:root{--top:max(8px,env(safe-area-inset-top,0px))}@media(min-width:700px){body{max-width:640px;margin:0 auto}nav{max-width:640px;margin:auto}}
 </style></head><body><div id="app"></div><footer>Tạo bởi Tuấn Hust - 0969846222</footer>
 <script>
 function sha256(s){
@@ -81,7 +81,7 @@ function sha256(s){
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rand=()=>crypto.getRandomValues(new Uint8Array(32));
 const Android={
-  ver:()=>'1.8',
+  ver:()=>'1.9',
   hash:sha256,
   speak(t){
     if(!window.speechSynthesis)return;
@@ -273,7 +273,7 @@ function manage(){
   ${users[n].fail>=5?'<p class="bad">🔒 Sai 5 lần, cần khôi phục</p>':''}<div class="r"><input class="g" id="r${i}" type="password" placeholder="Mật khẩu mới"><button class="s" onclick="resetKid(${i})">Đặt lại</button></div></div>`).join('')+
   `<details class="c"><summary>➕ Thêm tài khoản nhánh</summary><input autocapitalize="words" id="n" placeholder="Tên đăng nhập"><input id="d" placeholder="Tên hiển thị"><input id="p" type="password" placeholder="Mật khẩu (từ 4 ký tự)">${gradeSel(1)}<button onclick="addKid()">Thêm</button><p id="msg" class="bad"></p></details>`);
 }
-const gradeSel=g=>`<select id="g">${[1,2,3,4,5].map(i=>`<option value="${i}"${i==g?' selected':''}>Lớp ${i}</option>`).join('')}</select>`;
+const gradeSel=g=>`<select id="g">${[1,2,3,4,5,6,7,8,9].map(i=>`<option value="${i}"${i==g?' selected':''}>Lớp ${i}</option>`).join('')}</select>`;
 function addKid(){
   const n=nm('n'),p=val('p');
   if(!n||p.length<4)return say('Nhập tên và mật khẩu từ 4 ký tự');
@@ -286,7 +286,7 @@ function resetKid(i){
 }
 function view(i){
   BK=manage;const n=kids()[i],h=hist(n);
-  page(`<button class="o" onclick="manage()">‹ Quay lại</button><h2>${esc(dn(n))}</h2><div class="c"><input autocapitalize="words" id="n" value="${esc(n)}"><input id="d" placeholder="Tên hiển thị" value="${esc(dn(n))}">${gradeSel(users[n].g)}<button onclick="saveKid(${i})">Lưu tên, lớp</button><button class="o bad" id="del" onclick="delKid(${i},this)">Xóa tài khoản</button><p id="msg" class="bad"></p></div>${att(n)}<div class="c">${SUB.map((s,k)=>{const w=load(`w_${n}_${k}`,null);return`<p>${s[0]} ${s[1]}: TB ${avg(h.filter(x=>x.s===k))}${w?` · đang làm ${w.i}/30`:''}</p>`}).join('')}</div>`+
+  page(`<button class="o" onclick="manage()">‹ Quay lại</button><h2>${esc(dn(n))}</h2><div class="c"><input autocapitalize="words" id="n" value="${esc(n)}"><input id="d" placeholder="Tên hiển thị" value="${esc(dn(n))}">${gradeSel(users[n].g)}<button onclick="saveKid(${i})">Lưu tên, lớp</button><button class="o bad" id="del" onclick="delKid(${i},this)">Xóa tài khoản</button><p id="msg" class="bad"></p></div>${att(n)}<div class="c">${SUB.slice(0,nS(users[n].g)).map((s,k)=>{const w=load(`w_${n}_${k}`,null);return`<p>${s[0]} ${s[1]}: TB ${avg(h.filter(x=>x.s===k))}${w?` · đang làm ${w.i}/30`:''}</p>`}).join('')}</div>`+
   h.map((x,j)=>`<button class="o" onclick="detail(${j},${i})">${x.d} · ${sname(x)} · ${x.c}/30 <span class="sc">⭐ ${x.p}</span></button>`).reverse().join(''));
 }
 function move(o,n){
@@ -296,7 +296,7 @@ function saveKid(i){
   const o=kids()[i],n=nm('n'),u=users[o],g=+val('g');
   if(!n)return say('Nhập tên');
   if(find(n)&&find(n)!=o)return say('Tên này đã có');
-  if(g!=u.g)[0,1,2].forEach(k=>localStorage.removeItem(`w_${o}_${k}`));
+  if(g!=u.g)[0,1,2,3,4].forEach(k=>localStorage.removeItem(`w_${o}_${k}`));
   u.g=g;u.dn=nm('d');
   if(n!=o){u.salt=u.salt||o;move(o,n);users[n]=u;delete users[o];bury(o)}
   put(n);manage();
@@ -307,12 +307,12 @@ function delKid(i){
 }
 function home(){
   BK=null;tab=0;const h=hist(user);
-  page(att(user)+'<h2>Bài hôm nay</h2>'+SUB.map((s,k)=>{const w=load(`w_${user}_${k}`,null),d=h.find(x=>x.s===k&&x.d==today());
+  page(att(user)+'<h2>Bài hôm nay</h2>'+SUB.slice(0,nS(U().g)).map((s,k)=>{const w=load(`w_${user}_${k}`,null),d=h.find(x=>x.s===k&&x.d==today());
   return`<div class="c r"><div class="av">${s[0]}</div><div class="g"><b>${s[1]}</b><br>${w?`Đang làm ${w.i}/30`:d?`✅ ${d.c}/30 <span class="sc">⭐ ${d.p}</span>`:'30 câu'}</div>${!w&&d?'':`<button class="s" onclick="start(${k})">${w?'Tiếp':'Làm'}</button>`}</div>`}).join(''),1);
 }
 function progress(){
   BK=home;tab=1;const h=hist(user);
-  page('<h2>Tiến trình học</h2>'+SUB.map((s,k)=>{const a=h.filter(x=>x.s===k);return`<div class="c"><b>${s[0]} ${s[1]}</b><br>${a.length} bài · TB ${avg(a)}<div style="height:8px;border-radius:4px;background:var(--m);width:${avg(a)*10}%"></div></div>`}).join(''),1);
+  page('<h2>Tiến trình học</h2>'+SUB.slice(0,nS(U().g)).map((s,k)=>{const a=h.filter(x=>x.s===k);return`<div class="c"><b>${s[0]} ${s[1]}</b><br>${a.length} bài · TB ${avg(a)}<div style="height:8px;border-radius:4px;background:var(--m);width:${avg(a)*10}%"></div></div>`}).join(''),1);
 }
 function results(){
   BK=home;tab=2;const h=hist(user);
@@ -332,10 +332,10 @@ function start(k){
 }
 function quiz(k){
   BK=home;const w=load(`w_${user}_${k}`),x=w.set[w.i];
-  page(`<h2>${SUB[k][1]} · Câu ${w.i+1}/30</h2><div class="c"><h2>${esc(x.q)}</h2>${x.o?x.o.map((o,i)=>`<button class="o" onclick="answer(${k},${i})">${esc(o)}</button>`).join(''):`<input id="v" inputmode="decimal" placeholder="Đáp án"><button onclick="answer(${k})">Trả lời</button>`}<p id="msg" class="bad"></p></div><button class="o" onclick="home()">Lưu và nghỉ</button>`);
+  page(`<h2>${SUB[k][1]} · Câu ${w.i+1}/30</h2><div class="c"><h2>${esc(x.q)}</h2>${x.o?x.o.map((o,i)=>`<button class="o" onclick="answer(${k},${i})">${esc(o)}</button>`).join(''):`<input id="v" inputmode="${U().g>5||isNaN(x.a[0])?'text':'decimal'}" placeholder="Đáp án"><button onclick="answer(${k})">Trả lời</button>`}<p id="msg" class="bad"></p></div><button class="o" onclick="home()">Lưu và nghỉ</button>`);
 }
 function answer(k,i){
-  const key=`w_${user}_${k}`,w=load(key),x=w.set[w.i],v=x.o?x.o[i]:val('v').trim().replace('.',',');
+  const key=`w_${user}_${k}`,w=load(key),x=w.set[w.i],v=x.o?x.o[i]:val('v').trim().replace('.',',').toLowerCase();
   if(!v)return say('Em nhập đáp án nhé');
   w.ans[w.i]=v;w.i++;
   if(w.i<30){save(key,w);return quiz(k)}
@@ -424,7 +424,7 @@ function makeSet(g,s,thu){
 let Q=[],qi=0,dung=0;
 function review(){
   BK=home;tab=4;
-  page('<h2>🔁 Ôn tập</h2>'+SUB.map((s,k)=>`<button class="o" onclick="drill(${k})">${s[0]} ${s[1]}: 10 câu ngẫu nhiên</button>`).join('')+'<button class="o" onclick="wrong()">❌ Ôn lại câu sai</button>',1);
+  page('<h2>🔁 Ôn tập</h2>'+SUB.slice(0,nS(U().g)).map((s,k)=>`<button class="o" onclick="drill(${k})">${s[0]} ${s[1]}: 10 câu ngẫu nhiên</button>`).join('')+'<button class="o" onclick="wrong()">❌ Ôn lại câu sai</button>',1);
 }
 function drill(k){Q=makeSet(U().g,k,1).slice(0,10);qi=dung=0;ask()}
 function wrong(){
@@ -438,7 +438,7 @@ function ask(){
   page(`<h2>Câu ${qi+1}/${Q.length}</h2><div class="c"><h2>${esc(x.q)}</h2>${x.o?x.o.map((o,i)=>`<button class="o" onclick="check(${i})">${esc(o)}</button>`).join(''):'<input id="v" placeholder="Đáp án"><button onclick="check()">Trả lời</button>'}<p id="msg"></p></div><button class="o" onclick="review()">Thoát</button>`);
 }
 function check(i){
-  const x=Q[qi],v=i!=null?x.o[i]:val('v').trim().replace('.',',');
+  const x=Q[qi],v=i!=null?x.o[i]:val('v').trim().replace('.',',').toLowerCase();
   if(x.xong)return;if(!v)return say('Nhập đáp án nhé');x.xong=1;
   if(v===x.a){dung++;save('fix_'+user,[...load('fix_'+user,[]),x.q+'|'+x.a]);say('🎉 Đúng rồi!')}else say('Đáp án đúng: '+x.a);
   setTimeout(()=>{if(BK===review&&Q[qi]===x){qi++;ask()}},1500);
@@ -470,7 +470,7 @@ function delKid(i,b){
   const n=kids()[i];move(n);delete users[n];bury(n);put();manage();
 }
 function move(o,n){
-  ['h_'+o,'fix_'+o,...[0,1,2].flatMap(k=>[`w_${o}_${k}`,`seen_${o}_${k}`])].forEach(key=>{const v=localStorage.getItem(key);if(v&&n)localStorage.setItem(key.replace('_'+o,'_'+n),v);localStorage.removeItem(key)});
+  ['h_'+o,'fix_'+o,...[0,1,2,3,4].flatMap(k=>[`w_${o}_${k}`,`seen_${o}_${k}`])].forEach(key=>{const v=localStorage.getItem(key);if(v&&n)localStorage.setItem(key.replace('_'+o,'_'+n),v);localStorage.removeItem(key)});
 }
 function settings(){
   BK=()=>enter(user);const u=U(),kid=u.role!='chu',bio=load('bio',null)==user;
@@ -490,7 +490,7 @@ function edit(){
   if(!n)return say('Nhập tên đăng nhập');
   if(find(n)&&find(n)!=user)return say('Tên này đã có');
   u.dn=nm('d');
-  if(u.role!='chu'){const g=+val('g');if(g!=u.g)[0,1,2].forEach(k=>localStorage.removeItem(`w_${user}_${k}`));u.g=g}
+  if(u.role!='chu'){const g=+val('g');if(g!=u.g)[0,1,2,3,4].forEach(k=>localStorage.removeItem(`w_${user}_${k}`));u.g=g}
   if(n!=user){u.salt=u.salt||user;move(user,n);users[n]=u;delete users[user];bury(user);if(load('bio',null)==user)save('bio',n);user=n;save('me',n);save('last',n)}
   put(user);settings();say('Đã lưu');
 }
@@ -503,7 +503,82 @@ function pass(){
 
 </script>
 <script>
-// v1.8: quản lý gọn, quên mật khẩu, online/offline
+SUB.push(['🏛️','Lịch sử'],['🌍','Địa lý']);
+const nS=g=>g>3?5:3;
+Object.assign(EN,{
+6:"neighbourhood:khu phố,museum:bảo tàng,temple:ngôi đền,adventure:chuyến phiêu lưu,creative:sáng tạo,friendly:thân thiện,planet:hành tinh,recycle:tái chế,furniture:đồ nội thất,festival:lễ hội",
+7:"hobby:sở thích,health:sức khỏe,community:cộng đồng,traffic:giao thông,pollution:ô nhiễm,energy:năng lượng,ingredient:nguyên liệu,instrument:nhạc cụ,donate:quyên góp,vehicle:xe cộ",
+8:"leisure:thời gian rảnh,countryside:vùng nông thôn,custom:phong tục,environment:môi trường,disaster:thảm họa,communicate:giao tiếp,invention:phát minh,teenager:thiếu niên,science:khoa học,tradition:truyền thống",
+9:"heritage:di sản,generation:thế hệ,experience:trải nghiệm,opportunity:cơ hội,relationship:mối quan hệ,career:sự nghiệp,tourism:du lịch,crowded:đông đúc,preserve:bảo tồn,pressure:áp lực"});
+const GR={
+3:["I ___ a student.|am|is|are","This is ___ apple.|an|a|two","___ is your name?|What|Where|Who"],
+4:["She ___ swim.|can|cans|is","There ___ two cats.|are|is|am","I get up ___ six o'clock.|at|in|on"],
+5:["Yesterday I ___ to the zoo.|went|go|goes","Tomorrow we ___ visit Grandma.|will|did|are","He ___ TV every night.|watches|watch|watching"],
+6:["She ___ to school every day.|goes|go|going","He is ___ than me.|taller|tall|tallest","Look! They ___ football.|are playing|play|played"],
+7:["I ___ TV last night.|watched|watch|watching","She enjoys ___ books.|reading|read|reads","How ___ rice do you need?|much|many|often"],
+8:["If it rains, we ___ at home.|will stay|stayed|staying","I ___ here since 2020.|have lived|live|am living","She is interested ___ music.|in|on|at"],
+9:["This house ___ in 1990.|was built|built|is building","I wish I ___ fly.|could|can|will","He asked me where I ___.|lived|do live|living"]};
+Object.assign(VN,{
+6:["Từ nào là từ láy?|lấp lánh|học hành|bàn ghế","Phó từ trong 'Em đang học bài' là?|đang|học|bài","Truyện truyền thuyết nào kể về việc chống lũ lụt?|Sơn Tinh, Thủy Tinh|Thánh Gióng|Tấm Cám"],
+7:["'Chạy ba chân bốn cẳng' dùng biện pháp gì?|nói quá|nói giảm|so sánh","Số từ trong 'ba quyển sách' là?|ba|quyển|sách","'Có công mài sắt, có ngày nên kim' là thể loại gì?|tục ngữ|câu đố|truyện cười"],
+8:["'Cụ ấy đã khuất núi' dùng biện pháp gì?|nói giảm nói tránh|nói quá|so sánh","Từ nào là từ tượng thanh?|róc rách|lom khom|mênh mông","Đoạn văn có câu chủ đề ở đầu là đoạn gì?|diễn dịch|quy nạp|song song"],
+9:["Thành phần tình thái trong 'Có lẽ trời sắp mưa' là?|Có lẽ|trời|sắp mưa","Lời dẫn trực tiếp được đặt trong dấu gì?|ngoặc kép|ngoặc đơn|chấm lửng","Truyện Kiều được viết theo thể thơ nào?|lục bát|thất ngôn|tự do"]});
+const TG={
+6:"Dế Mèn phiêu lưu kí:Tô Hoài,Cô Tô:Nguyễn Tuân,Cây tre Việt Nam:Thép Mới,Lượm:Tố Hữu,Đêm nay Bác không ngủ:Minh Huệ,Đất rừng phương Nam:Đoàn Giỏi,Cô bé bán diêm:An-đéc-xen",
+7:"Qua Đèo Ngang:Bà Huyện Thanh Quan,Bạn đến chơi nhà:Nguyễn Khuyến,Tiếng gà trưa:Xuân Quỳnh,Cảnh khuya:Hồ Chí Minh,Mùa xuân của tôi:Vũ Bằng,Sống chết mặc bay:Phạm Duy Tốn,Một thứ quà của lúa non:Thạch Lam",
+8:"Lão Hạc:Nam Cao,Tắt đèn:Ngô Tất Tố,Những ngày thơ ấu:Nguyên Hồng,Tôi đi học:Thanh Tịnh,Nhớ rừng:Thế Lữ,Quê hương:Tế Hanh,Hịch tướng sĩ:Trần Quốc Tuấn",
+9:"Truyện Kiều:Nguyễn Du,Đồng chí:Chính Hữu,Làng:Kim Lân,Lặng lẽ Sa Pa:Nguyễn Thành Long,Chiếc lược ngà:Nguyễn Quang Sáng,Ánh trăng:Nguyễn Duy,Viếng lăng Bác:Viễn Phương"};
+const SU={
+4:"Khởi nghĩa Hai Bà Trưng:40,Khởi nghĩa Bà Triệu:248,Lý Bí lập nước Vạn Xuân:544,Ngô Quyền thắng trận Bạch Đằng:938,Đinh Bộ Lĩnh lên ngôi hoàng đế:968,Lý Công Uẩn dời đô ra Thăng Long:1010",
+5:"Chiến thắng Chi Lăng:1427,Quang Trung đại phá quân Thanh:1789,Thành lập Đảng Cộng sản Việt Nam:1930,Bác Hồ đọc Tuyên ngôn Độc lập:1945,Chiến thắng Điện Biên Phủ:1954,Giải phóng miền Nam:1975",
+6:"Khởi nghĩa Hai Bà Trưng:40,Khởi nghĩa Bà Triệu:248,Lý Bí lập nước Vạn Xuân:544,Khởi nghĩa Mai Thúc Loan:713,Khúc Thừa Dụ giành quyền tự chủ:905,Ngô Quyền thắng trận Bạch Đằng:938",
+7:"Lê Hoàn đánh thắng quân Tống:981,Lý Công Uẩn dời đô:1010,Nhà Trần thành lập:1226,Chiến thắng Bạch Đằng chống quân Nguyên:1288,Khởi nghĩa Lam Sơn bùng nổ:1418,Cô-lôm-bô đến châu Mỹ:1492",
+8:"Khởi nghĩa Tây Sơn bùng nổ:1771,Chiến thắng Rạch Gầm - Xoài Mút:1785,Nhà Nguyễn thành lập:1802,Pháp tấn công Đà Nẵng:1858,Chiến tranh thế giới thứ nhất bùng nổ:1914,Cách mạng tháng Mười Nga:1917",
+9:"Thành lập Đảng Cộng sản Việt Nam:1930,Chiến tranh thế giới thứ hai bùng nổ:1939,Chiến thắng Điện Biên Phủ:1954,Hiệp định Paris về Việt Nam:1973,Giải phóng miền Nam:1975,Bắt đầu công cuộc Đổi mới:1986"};
+const DIA={
+4:"Thủ đô của Việt Nam:Hà Nội,Đỉnh núi cao nhất Việt Nam:Phan Xi Păng,Đồng bằng lớn nhất nước ta:đồng bằng Nam Bộ,Vùng trồng nhiều cà phê nhất:Tây Nguyên,Thành phố đông dân nhất nước ta:TP. Hồ Chí Minh,Sông lớn chảy qua Hà Nội:sông Hồng,Vịnh di sản ở Quảng Ninh:vịnh Hạ Long,Cố đô ở miền Trung:Huế",
+5:"Biển phía đông nước ta:Biển Đông,Thành phố quản lý quần đảo Hoàng Sa:Đà Nẵng,Tỉnh quản lý quần đảo Trường Sa:Khánh Hòa,Châu lục lớn nhất:châu Á,Đại dương lớn nhất:Thái Bình Dương,Dân tộc đông nhất Việt Nam:Kinh,Nước láng giềng phía bắc:Trung Quốc,Châu lục lạnh nhất:châu Nam Cực",
+6:"Hành tinh chúng ta đang sống:Trái Đất,Vĩ tuyến 0 độ:Xích đạo,Nơi kinh tuyến gốc đi qua:Grin-uých,Tầng khí quyển sát mặt đất:tầng đối lưu,Vật chất nóng chảy phun ra từ núi lửa:dung nham,Dụng cụ đo nhiệt độ không khí:nhiệt kế,Dụng cụ đo lượng mưa:vũ kế,Hiện tượng do Trái Đất tự quay:ngày và đêm",
+7:"Hoang mạc nóng lớn nhất thế giới:Xa-ha-ra,Sông dài nhất châu Phi:sông Nin,Đỉnh núi cao nhất thế giới:Ê-vơ-rét,Châu lục có rừng A-ma-dôn:Nam Mỹ,Châu lục nhỏ nhất:châu Đại Dương,Dãy núi ở ranh giới Âu - Á:U-ran,Thủ đô của Nhật Bản:Tô-ky-ô,Thủ đô của Pháp:Pa-ri",
+8:"Kiểu khí hậu của Việt Nam:nhiệt đới ẩm gió mùa,Phần đất liền là đồi núi:khoảng 3/4,Sông lớn ở Nam Bộ:sông Mê Công,Loại đất phổ biến ở đồi núi:đất feralit,Dãy núi cao nhất nước ta:Hoàng Liên Sơn,Hướng gió mùa mùa đông:đông bắc,Khoáng sản nổi bật ở Quảng Ninh:than đá,Khoáng sản ở thềm lục địa:dầu khí",
+9:"Vùng trọng điểm lúa lớn nhất:đồng bằng sông Cửu Long,Vùng có mật độ dân số cao nhất:đồng bằng sông Hồng,Trung tâm kinh tế lớn nhất:TP. Hồ Chí Minh,Vùng trồng chè lớn nhất:trung du và miền núi Bắc Bộ,Sông có thủy điện Hòa Bình:sông Đà,Số dân tộc ở Việt Nam:54,Cây công nghiệp chủ lực ở Tây Nguyên:cà phê,Cảng lớn ở miền Bắc:Hải Phòng"};
+function math69(g){
+  const R=rnd,f=n=>String(+n.toFixed(2)).replace('.',','),N=(q,r)=>({q,a:f(r)}),a=R(2,12),b=R(2,12),c=R(2,9),gcd=(x,y)=>y?gcd(y,x%y):x;
+  const L=g==6?[N(`(-${a}) + ${b} = ?`,b-a),N(`(-${a}) × (-${b}) = ?`,a*b),N(`${a}² + ${c}³ = ?`,a*a+c**3),N(`ƯCLN(${a*c}, ${b*c}) = ?`,gcd(a*c,b*c)),N(`BCNN(${a}, ${b}) = ?`,a*b/gcd(a,b)),N(`Tìm x: ${c}x + ${a} = ${c*b+a}`,b),N(`Bài giải: áo giá ${a*100} nghìn, giảm ${c*10}%. Còn bao nhiêu nghìn?`,a*100-a*c*10)]
+  :g==7?[N(`|-${a}| - ${b} = ?`,a-b),N(`√${a*a} + √${b*b} = ?`,a+b),N(`Tìm x: x/${a*c} = ${b}/${c}`,a*b),N(`Tam giác có hai góc ${a*5}° và ${b*6}°. Góc còn lại (độ)?`,180-a*5-b*6),N(`Tính ${c}x² khi x = -${a}`,c*a*a),N(`Bài giải: ${a} quyển vở giá ${a*c} nghìn. ${a+b} quyển giá bao nhiêu nghìn?`,(a+b)*c)]
+  :g==8?[mc(`(x + ${a})² = ?`,`x² + ${2*a}x + ${a*a}`,[`x² + ${a*a}`,`x² + ${a}x + ${a*a}`]),mc(`x² - ${a*a} = ?`,`(x - ${a})(x + ${a})`,[`(x - ${a})²`,`(x + ${a})²`]),N(`Tìm x: ${c+1}x + ${a} = x + ${c*b+a}`,b),N(`Tam giác vuông có hai cạnh góc vuông ${3*c} cm, ${4*c} cm. Cạnh huyền (cm)?`,5*c),N(`Cho y = ${c}x - ${a}. Khi x = ${b} thì y = ?`,c*b-a),N(`Hình chóp có diện tích đáy ${3*a} cm², cao ${b} cm. Thể tích (cm³)?`,a*b)]
+  :[N(`Hệ x + y = ${a+b}, x - y = ${a-b}. x = ?`,a),N(`√${a*a*c*c} = ?`,a*c),N(`x² - ${a+b}x + ${a*b} = 0. Nghiệm lớn nhất là?`,Math.max(a,b)),N(`x² - ${a+b}x + ${a*b} = 0. Tổng hai nghiệm?`,a+b),N(`Góc ở tâm ${a*10}°. Góc nội tiếp cùng chắn cung (độ)?`,a*5),N(`Hình trụ bán kính ${c} cm, cao ${a} cm (lấy 3,14). Thể tích (cm³)?`,314*c*c*a/100),mc('Gieo xúc xắc, xác suất ra số chia hết cho 3 là?','1/3',['1/2','1/6'])];
+  return L[R(0,L.length-1)];
+}
+function makeSet(g,s,thu){
+  const key=`seen_${user}_${s}`,old=new Set(load(key,[])),id=x=>x.q+'|'+x.a;
+  let pool=[];
+  const P=t=>t.split(',').map(x=>x.split(':')),other=(l,i,v)=>mix([...new Set(l.map(y=>y[i]))].filter(y=>y!==v)).slice(0,2);
+  const tf=(st,ok,bad)=>pool.push(mc(`Đúng hay sai: ${st(ok)}`,'Đúng',['Sai']),mc(`Đúng hay sai: ${st(bad)}`,'Sai',['Đúng']));
+  const facts=(l,fwd,rev,st)=>l.forEach(([k,v])=>{const w=other(l,1,v);pool.push(mc(fwd(k),v,w),mc(rev(v),k,other(l,0,k)));tf(x=>st(k,x),v,w[0])});
+  if(s==0){const m=new Map();for(let t=0;m.size<30&&t<3000;t++){const x=g>5?math69(g):math(g);if(!old.has(id(x))||t>600)m.set(x.q,x)}pool=[...m.values()]}
+  else if(s==1){const w=P(EN[g]);
+    facts(w,k=>`"${k}" nghĩa là gì?`,v=>`"${v}" tiếng Anh là gì?`,(k,x)=>`"${k}" nghĩa là "${x}"`);
+    w.forEach(([k,v])=>{if(/^[a-z]{3,}$/.test(k))pool.push({q:`Xếp chữ thành từ (${v}): ${[...k].sort().join(' ')}`,a:k},mc(`Điền chữ: ${k[0]}_${k.slice(2)} (${v})`,k[1],mix([...'aeioulnrst'].filter(c=>c!=k[1])).slice(0,2)))});
+    (GR[g]||[]).forEach(l=>{const[q,a,...o]=l.split('|');pool.push(mc(q,a,o))})}
+  else if(s==2){VN[g].forEach(l=>{const[q,a,...w]=l.split('|');pool.push(mc(q,a,w));tf(x=>`${q} → ${x}`,a,w[0])});
+    if(g<3)facts(ANT.slice((g-1)*10,g*10),k=>`Trái nghĩa với "${k}" là?`,v=>`"${v}" trái nghĩa với từ nào?`,(k,x)=>`"${k}" trái nghĩa với "${x}"`);
+    if(g>1&&g<5){const T=g<4?['từ chỉ sự vật','từ chỉ hoạt động','từ chỉ đặc điểm']:['danh từ','động từ','tính từ'];
+      CL.forEach((l,t)=>l.forEach(w=>pool.push(mc(`"${w}" là loại từ nào?`,T[t],T.filter((_,i)=>i!=t)))))}
+    if(g==5)facts(SYN,k=>`Đồng nghĩa với "${k}" là?`,v=>`"${v}" đồng nghĩa với từ nào?`,(k,x)=>`"${k}" đồng nghĩa với "${x}"`);
+    if(g>5)facts(P(TG[g]),k=>`Tác giả của "${k}" là?`,v=>`Tác phẩm nào của ${v}?`,(k,x)=>`"${k}" là của ${x}`)}
+  else if(s==3){const l=P(SU[g]);
+    facts(l,k=>`${k} diễn ra năm nào?`,v=>`Năm ${v} gắn với sự kiện nào?`,(k,x)=>`${k} diễn ra năm ${x}`);
+    l.forEach(([k,v],i)=>{pool.push({q:`Điền năm: ${k}`,a:v});l.slice(i+1).forEach(([k2,v2])=>pool.push(mc(`"${k}" diễn ra trước hay sau "${k2}"?`,+v<+v2?'Trước':'Sau',[+v<+v2?'Sau':'Trước'])))})}
+  else facts(P(DIA[g]),k=>`${k} là?`,v=>`"${v}" là:`,(k,x)=>`${k} là ${x}`);
+  const u=[...new Map(pool.map(x=>[id(x),x])).values()],fresh=mix(u.filter(x=>!old.has(id(x)))),set=[...fresh,...mix(u.filter(x=>old.has(id(x))))].slice(0,30);
+  if(!thu)save(key,(fresh.length<30?set.map(id):[...old,...set.map(id)]).slice(-900));
+  return mix(set);
+}
+
+</script>
+<script>
+// v1.9: quản lý gọn, quên mật khẩu, online/offline
 document.head.insertAdjacentHTML('beforeend',`<style>
 .hi{padding:8px 10px}.hi .av{width:36px;height:36px;line-height:36px;font-size:20px}
 .hd{display:flex;align-items:center;justify-content:space-between}.hd h2{margin:6px 2px}
