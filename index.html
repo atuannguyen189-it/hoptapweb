@@ -81,7 +81,7 @@ function sha256(s){
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rand=()=>crypto.getRandomValues(new Uint8Array(32));
 const Android={
-  ver:()=>'1.7',
+  ver:()=>'1.8',
   hash:sha256,
   speak(t){
     if(!window.speechSynthesis)return;
@@ -152,11 +152,13 @@ async function doSync(){
   for(const n in far.gone)gone[n]=Math.max(gone[n]||0,far.gone[n]);
   for(const n in far.users)if(!users[n]||(far.users[n].t||0)>(users[n].t||0))users[n]=far.users[n];
   for(const n in users)if((gone[n]||0)>(users[n].t||0)){delete users[n];localStorage.removeItem('h_'+n)}
-  const h={};
+  const h={},on=load('on',{});
+  for(const n in far.on)if(Math.abs(far.on[n])>Math.abs(on[n]||0))on[n]=far.on[n];
+  save('on',on);
   for(const n in users){const m=new Map([...(far.h?.[n]||[]),...hist(n)].map(x=>[x.d+'|'+x.s,x]));
     h[n]=[...m.values()].sort((a,b)=>a.d.split('/').reverse().map(v=>v.padStart(2,'0')).join('').localeCompare(b.d.split('/').reverse().map(v=>v.padStart(2,'0')).join('')));save('h_'+n,h[n])}
   save('users',users);save('gone',gone);
-  const w=await fetch(url,{method:'PUT',body:JSON.stringify(JSON.stringify({users,gone,h}))});if(!w.ok)throw Error('Không ghi được, kiểm tra Rules');
+  const w=await fetch(url,{method:'PUT',body:JSON.stringify(JSON.stringify({users,gone,h,on}))});if(!w.ok)throw Error('Không ghi được, kiểm tra Rules');
   if(user&&!users[user])loginView();
 }
 function sync(){return queue=queue.then(doSync).then(()=>note='✅ Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN'),e=>note='⚠️ '+e.message)}
@@ -193,7 +195,7 @@ function tg(d){
   else if(opened==d.dataset.id)opened='';
 }
 const master=()=>Object.keys(users).find(n=>users[n].role=='chu');
-const kids=()=>Object.keys(users).filter(n=>users[n].role!='chu'&&!users[n].cho);
+const kids=()=>Object.keys(users).filter(n=>users[n].role!='chu'&&!users[n].cho&&(users[n].by||master())==(U()?.role=='chu'?user:U()?.by||master()));
 const H=(n,s)=>Android.hash((users[n]?.salt||n)+'|'+s);
 const say=t=>$('msg').textContent=t, val=id=>$(id).value, nm=id=>val(id).trim().replace(/\s+/g,' ');
 const hist=n=>load('h_'+n,[]), avg=h=>h.length?Math.round(h.reduce((t,x)=>t+x.p,0)/h.length*10)/10:0;
@@ -498,6 +500,93 @@ function pass(){
   if(p.length<4||p!==val('p2'))return t('Mật khẩu mới từ 4 ký tự và nhập lại phải khớp');
   u.p=H(user,p);put(user);settings();t('✅ Đã đổi mật khẩu');
 }
+
+</script>
+<script>
+// v1.8: quản lý gọn, quên mật khẩu, online/offline
+document.head.insertAdjacentHTML('beforeend',`<style>
+.hi{padding:8px 10px}.hi .av{width:36px;height:36px;line-height:36px;font-size:20px}
+.hd{display:flex;align-items:center;justify-content:space-between}.hd h2{margin:6px 2px}
+.k{padding:8px 10px;margin-bottom:6px;border-width:1px;border-radius:14px}.k .r{gap:8px}
+.k .av{width:36px;height:36px;line-height:36px;font-size:20px;animation:none}
+.k b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.k small{color:#6b7490}
+.k button.i{width:34px;height:34px;padding:0;margin:0;flex:none;font-size:15px;border-width:1px;border-radius:10px}
+.k button.i[data-ok]{width:auto;padding:0 8px;color:#b00020}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9aa3b5;margin-right:3px}.dot.on{background:#16a34a}
+</style>`);
+const seenAt=n=>load('on',{})[n]||0, online=n=>seenAt(n)>0&&Date.now()-seenAt(n)<150000;
+function mark(n,v){const o=load('on',{});o[n]=v?Date.now():-Date.now();save('on',o)}
+const state=n=>`<span class="dot${online(n)?' on':''}"></span>${online(n)?'Online':'Offline'}`;
+function manage(){
+  BK=null;const P=pending(),K=kids();
+  page(`<div class="hd"><h2>Tài khoản nhánh (${K.length})</h2><button class="o s" aria-label="Tải yêu cầu mới" onclick="sync().then(manage)">🔄</button></div>`+
+  P.map((n,i)=>`<div class="c k"><div class="r"><div class="g"><b>⏳ ${esc(dn(n))}</b><small>Xin tham gia, lớp ${users[n].g}</small></div><button class="i" aria-label="Duyệt" onclick="duyet(${i},1)">✓</button><button class="o i" aria-label="Từ chối" onclick="duyet(${i},0)">✕</button></div></div>`).join('')+
+  K.map((n,i)=>{const u=users[n];return`<div class="c k"><div class="r">${av(n)}<div class="g"><b>${esc(dn(n))}</b><small>${state(n)} · Lớp ${u.g} · TB ${avg(hist(n))}${u.fail>=5?' · 🔒':''}</small></div><button class="i" aria-label="Xem học" onclick="view(${i})">📈</button><button class="o i" aria-label="Đổi mật khẩu" onclick="$('m${i}').hidden=!$('m${i}').hidden">🔑</button><button class="o i" aria-label="Xóa" onclick="delKid(${i},this)">🗑️</button></div>
+  ${u.quen?`<div class="r"><small class="g bad">Quên mật khẩu, xin cấp lại</small><button class="s" onclick="confirmPass(${i})">✅ Confirm OK</button></div>`:''}${u.moi?`<small>Mật khẩu mới: <b style="display:inline">${esc(u.moi)}</b></small>`:''}
+  <div id="m${i}" hidden><input id="r${i}" type="password" placeholder="Mật khẩu mới"><button onclick="resetKid(${i})">Lưu mật khẩu</button></div></div>`}).join('')+
+  `<details class="c"><summary>➕ Thêm tài khoản nhánh</summary><input id="n" placeholder="Tên đăng nhập"><input id="d" placeholder="Tên hiển thị"><input id="p" type="password" placeholder="Mật khẩu (từ 4 ký tự)">${gradeSel(1)}<button onclick="addKid()">Thêm</button><p id="msg" class="bad"></p></details>`);
+}
+function addKid(){
+  const n=nm('n'),p=val('p');
+  if(!n||p.length<4)return say('Nhập tên và mật khẩu từ 4 ký tự');
+  if(find(n))return say('Tên này đã có');
+  users[n]={role:'nhanh',by:user,dn:nm('d'),g:+val('g'),p:H(n,p)};put(n);manage();
+}
+function duyet(i,ok){const n=pending()[i];if(ok){delete users[n].cho;users[n].by=user;put(n)}else{delete users[n];bury(n);put()}manage()}
+
+const RSA={name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'};
+const to64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function forgot(){
+  const typed=nm('n');if(!typed)return say('Nhập tên đăng nhập trước');
+  say('Đang gửi...');await sync();
+  if(note.startsWith('⚠️'))return say('Chưa gửi được, hãy kiểm tra mạng');
+  const n=find(typed);if(!n||users[n].role=='chu'||users[n].cho)return say('Không có tài khoản nhánh này');
+  const k=await crypto.subtle.generateKey(RSA,true,['encrypt','decrypt']);
+  save('fk',{n,key:await crypto.subtle.exportKey('jwk',k.privateKey)});
+  Object.assign(users[n],{quen:1,pk:await crypto.subtle.exportKey('jwk',k.publicKey)});delete users[n].tam;put(n);await queue;
+  say('Đã gửi. Chờ tài khoản chủ Confirm OK...');
+}
+async function confirmPass(i){
+  const n=kids()[i],u=users[n],p=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+  const k=await crypto.subtle.importKey('jwk',u.pk,RSA,false,['encrypt']);
+  u.tam=to64(await crypto.subtle.encrypt(RSA,k,new TextEncoder().encode(p)));
+  u.p=H(n,p);u.fail=0;u.moi=p;delete u.quen;delete u.pk;put(n);manage();
+}
+async function showNew(){
+  const f=load('fk',null),box=$('moi');if(!f||!box||!users[f.n]?.tam)return;
+  try{const k=await crypto.subtle.importKey('jwk',f.key,RSA,false,['decrypt']);
+    const p=new TextDecoder().decode(await crypto.subtle.decrypt(RSA,k,from64(users[f.n].tam)));
+    box.innerHTML=`<div class="card">🔑 Mật khẩu mới của <b>${esc(dn(f.n))}</b>: <b style="font-size:24px">${p}</b></div>`;
+    if($('n')&&!$('n').value)$('n').value=f.n;}catch(e){}
+}
+const loginOld=loginView;
+loginView=function(clear){
+  if(user)mark(user,false);
+  const leaving=!!user;loginOld(clear);if(leaving)sync();
+  const L=load('last',null);
+  if(!users[L]||users[L].role!='chu')$('msg').insertAdjacentHTML('beforebegin','<button class="o" onclick="forgot()">🔑 Con quên mật khẩu?</button>');
+  document.querySelector('.lg').insertAdjacentHTML('beforeend','<div id="moi"></div>');showNew();
+};
+const enterOld=enter;
+enter=function(n){
+  mark(n,true);if(load('fk',null)?.n==n)localStorage.removeItem('fk');
+  const u=users[n];if(u.role!='chu'&&(u.moi||u.tam||u.quen)){delete u.moi;delete u.tam;delete u.quen;delete u.pk;put(n)}
+  enterOld(n);sync();
+};
+const resetOld=resetKid;
+resetKid=function(i){const u=users[kids()[i]];if(val('r'+i).length>=4){delete u.moi;delete u.tam;delete u.quen;delete u.pk}resetOld(i)};
+// nhịp cập nhật online và yêu cầu mới
+async function beat(){
+  if(document.hidden)return;
+  if(user){mark(user,true);const before=JSON.stringify([pending(),kids().map(n=>users[n].quen)]);await sync();
+    const onList=user&&U().role=='chu'&&$('app').querySelector('.hd');
+    const busy=[...document.querySelectorAll('#app input')].some(x=>x.value&&x.type!='hidden')||document.querySelector('details[open]');
+    if(onList&&!busy)manage();}
+  else if(load('fk',null)){await sync();showNew()}
+}
+setInterval(beat,30000);
+document.addEventListener('visibilitychange',()=>{if(user){mark(user,!document.hidden);sync()}});
+loginView();
 
 </script>
 </body></html>
