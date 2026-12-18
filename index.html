@@ -58,7 +58,7 @@ body.lgn{background:radial-gradient(#ffffff22 4px,transparent 5px) 0 0/40px 40px
 .bar{margin:calc(-1*var(--top)) -12px 10px;padding:var(--top) 12px 8px;font-size:18px;gap:8px}.bar .bk{font-size:22px;padding:0 6px}
 .pf{gap:12px;padding-bottom:10px;margin-bottom:8px}.pf .av.big{width:72px;height:72px;line-height:72px;font-size:40px}.pf h2{font-size:19px}.cam{width:28px;height:28px;line-height:24px;font-size:13px}
 details.c{border-radius:14px;border-width:1px;padding:0 14px}details.c summary{font-size:15px;padding:10px 0}
-:root{--top:max(8px,env(safe-area-inset-top,0px))}@media(min-width:700px){body{max-width:640px;margin:0 auto}nav{max-width:640px;margin:auto}}
+:root{--top:max(8px,env(safe-area-inset-top,0px))}
 </style></head><body><div id="app"></div><footer>Tạo bởi Tuấn Hust - 0969846222</footer>
 <script>
 function sha256(s){
@@ -81,11 +81,11 @@ function sha256(s){
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rand=()=>crypto.getRandomValues(new Uint8Array(32));
 const Android={
-  ver:()=>'2.1',
+  ver:()=>'2.3',
   hash:sha256,
   speak(t){
     if(!window.speechSynthesis)return;
-    const go=()=>{const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';speechSynthesis.cancel();speechSynthesis.speak(u)};
+    const go=()=>{const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';u.pitch=1.2;u.rate=0.9;const v=speechSynthesis.getVoices().filter(x=>x.lang.startsWith('vi'));u.voice=v.find(x=>/female|nữ|hoai|linh|my/i.test(x.name))||v[0]||null;speechSynthesis.cancel();speechSynthesis.speak(u)};
     // iOS chỉ cho đọc sau khi người dùng chạm
     navigator.userActivation?.hasBeenActive?go():addEventListener('click',go,{once:true});
   },
@@ -154,7 +154,7 @@ function merge(l,f){
 function drafts(far){
   const fin=load('fin',{}),w={};
   for(const k in far.fin)fin[k]=Math.max(fin[k]||0,far.fin[k]);
-  for(const n in users)for(let s=0;s<7;s++){const key=`w_${n}_${s}`;
+  for(const n in users)for(let s=0;s<8;s++){const key=`w_${n}_${s}`;
     const best=[load(key,null),far.w?.[key]].filter(d=>d&&(d.t||0)>=(fin[key]||0)&&!(d.g&&d.g!=users[n].g)).sort((a,b)=>b.i-a.i||(b.t||0)-(a.t||0))[0];
     if(best){w[key]=best;save(key,best)}else localStorage.removeItem(key)}
   save('fin',fin);return{w,fin};
@@ -315,7 +315,7 @@ function saveKid(i){
   const o=kids()[i],n=nm('n'),u=users[o],g=+val('g');
   if(!n)return say('Nhập tên');
   if(find(n)&&find(n)!=o)return say('Tên này đã có');
-  if(g!=u.g)[0,1,2,3,4,5,6].forEach(k=>localStorage.removeItem(`w_${o}_${k}`));
+  if(g!=u.g)[0,1,2,3,4,5,6,7].forEach(k=>localStorage.removeItem(`w_${o}_${k}`));
   u.g=g;u.dn=nm('d');
   if(n!=o){u.salt=u.salt||o;move(o,n);users[n]=u;delete users[o];bury(o)}
   put(n);manage();
@@ -326,12 +326,12 @@ function delKid(i){
 }
 function home(){
   BK=null;tab=0;const h=hist(user);
-  page(att(user)+'<h2>Bài hôm nay</h2>'+SUB.slice(0,nS(U().g)).map((s,k)=>{const w=load(`w_${user}_${k}`,null),d=h.find(x=>x.s===k&&x.d==today());
+  page(att(user)+'<h2>Bài hôm nay</h2>'+subs(U().g).map(([s,k])=>{const w=load(`w_${user}_${k}`,null),d=h.find(x=>x.s===k&&x.d==today());
   return`<div class="c r"><div class="av">${s[0]}</div><div class="g"><b>${s[1]}</b><br>${w?`Đang làm ${w.i}/30`:d?`✅ ${d.c}/30 <span class="sc">⭐ ${d.p}</span>`:'30 câu'}</div>${!w&&d?'':`<button class="s" onclick="start(${k})">${w?'Tiếp':'Làm'}</button>`}</div>`}).join(''),1);
 }
 function progress(){
   BK=home;tab=1;const h=hist(user);
-  page('<h2>Tiến trình học</h2>'+SUB.slice(0,nS(U().g)).map((s,k)=>{const a=h.filter(x=>x.s===k);return`<div class="c"><b>${s[0]} ${s[1]}</b><br>${a.length} bài · TB ${avg(a)}<div style="height:8px;border-radius:4px;background:var(--m);width:${avg(a)*10}%"></div></div>`}).join(''),1);
+  page('<h2>Tiến trình học</h2>'+subs(U().g).map(([s,k])=>{const a=h.filter(x=>x.s===k);return`<div class="c"><b>${s[0]} ${s[1]}</b><br>${a.length} bài · TB ${avg(a)}<div style="height:8px;border-radius:4px;background:var(--m);width:${avg(a)*10}%"></div></div>`}).join(''),1);
 }
 function results(){
   BK=home;tab=2;const h=hist(user);
@@ -397,7 +397,7 @@ function att(n){
   return`<div class="c"><b>📅 Điểm danh: 🔥 ${k} ngày liên tiếp</b><div class="att">${[6,5,4,3,2,1,0].map(i=>`<span>${ok(i)?'🌟':'⚪'}<small>${at(i).getDate()}/${at(i).getMonth()+1}</small></span>`).join('')}</div><small>Làm đủ 3 môn trong ngày để được điểm danh</small></div>`;
 }
 function bioOk(){const n=load('bio',null);if(users[n]&&n==load('last',null)&&!(users[n].fail>=5))enter(n)}
-{const L=load('last',null);Android.speak(`Chào ${users[L]?dn(L):'bạn'}! Hôm nay học gì nào?`)}
+{const L=load('last',null);Android.speak(`Xin chào ${users[L]?dn(L):'bạn'}, bạn đã quay lại rồi! Mình cùng nhau học thật vui nhé.`)}
 
 function math(g){
   const R=rnd,f=n=>String(+n.toFixed(2)).replace('.',','),N=(q,r)=>({q,a:f(r)}),C=(x,y)=>mc(`Điền dấu: ${x} ... ${y}`,x>y?'>':x<y?'<':'=',['>','<','='].filter(s=>s!=(x>y?'>':x<y?'<':'=')));
@@ -443,7 +443,7 @@ function makeSet(g,s,thu){
 let Q=[],qi=0,dung=0;
 function review(){
   BK=home;tab=4;
-  page('<h2>🔁 Ôn tập</h2>'+SUB.slice(0,nS(U().g)).map((s,k)=>`<button class="o" onclick="drill(${k})">${s[0]} ${s[1]}: 10 câu ngẫu nhiên</button>`).join('')+'<button class="o" onclick="wrong()">❌ Ôn lại câu sai</button>',1);
+  page('<h2>🔁 Ôn tập</h2>'+subs(U().g).map(([s,k])=>`<button class="o" onclick="drill(${k})">${s[0]} ${s[1]}: 10 câu ngẫu nhiên</button>`).join('')+'<button class="o" onclick="wrong()">❌ Ôn lại câu sai</button>',1);
 }
 function drill(k){Q=makeSet(U().g,k,1).slice(0,10);qi=dung=0;ask()}
 function wrong(){
@@ -489,7 +489,7 @@ function delKid(i,b){
   const n=kids()[i];move(n);delete users[n];bury(n);put();manage();
 }
 function move(o,n){
-  ['h_'+o,'fix_'+o,...[0,1,2,3,4,5,6].flatMap(k=>[`w_${o}_${k}`,`seen_${o}_${k}`])].forEach(key=>{const v=localStorage.getItem(key);if(v&&n)localStorage.setItem(key.replace('_'+o,'_'+n),v);localStorage.removeItem(key)});
+  ['h_'+o,'fix_'+o,...[0,1,2,3,4,5,6,7].flatMap(k=>[`w_${o}_${k}`,`seen_${o}_${k}`])].forEach(key=>{const v=localStorage.getItem(key);if(v&&n)localStorage.setItem(key.replace('_'+o,'_'+n),v);localStorage.removeItem(key)});
 }
 function settings(){
   BK=()=>enter(user);const u=U(),kid=u.role!='chu',bio=load('bio',null)==user;
@@ -509,7 +509,7 @@ function edit(){
   if(!n)return say('Nhập tên đăng nhập');
   if(find(n)&&find(n)!=user)return say('Tên này đã có');
   u.dn=nm('d');
-  if(u.role!='chu'){const g=+val('g');if(g!=u.g)[0,1,2,3,4,5,6].forEach(k=>localStorage.removeItem(`w_${user}_${k}`));u.g=g}
+  if(u.role!='chu'){const g=+val('g');if(g!=u.g)[0,1,2,3,4,5,6,7].forEach(k=>localStorage.removeItem(`w_${user}_${k}`));u.g=g}
   if(n!=user){u.salt=u.salt||user;move(user,n);users[n]=u;delete users[user];bury(user);if(load('bio',null)==user)save('bio',n);user=n;save('me',n);save('last',n)}
   put(user);settings();say('Đã lưu');
 }
@@ -522,7 +522,7 @@ function pass(){
 
 </script>
 <script>
-SUB.push(['🏛️','Lịch sử'],['🌍','Địa lý'],['⚡','Vật lý'],['⚗️','Hóa học']);
+SUB.push(['🏛️','Lịch sử'],['🌍','Địa lý'],['⚡','Vật lý'],['⚗️','Hóa học'],['🇰🇷','Tiếng Hàn']);
 const nS=g=>g>7?7:g>5?6:g>3?5:3;
 Object.assign(EN,{
 6:"neighbourhood:khu phố,museum:bảo tàng,temple:ngôi đền,adventure:chuyến phiêu lưu,creative:sáng tạo,friendly:thân thiện,planet:hành tinh,recycle:tái chế,furniture:đồ nội thất,festival:lễ hội",
@@ -589,8 +589,10 @@ function makeSet(g,s,thu){
   else if(s==3){const l=P(SU[g]);
     facts(l,k=>`${k} diễn ra năm nào?`,v=>`Năm ${v} gắn với sự kiện nào?`,(k,x)=>`${k} diễn ra năm ${x}`);
     l.forEach(([k,v],i)=>{pool.push({q:`Điền năm: ${k}`,a:v});l.slice(i+1).forEach(([k2,v2])=>pool.push(mc(`"${k}" diễn ra trước hay sau "${k2}"?`,+v<+v2?'Trước':'Sau',[+v<+v2?'Sau':'Trước'])))})}
+  else if(s==7)facts(P(HAN[g<4?1:g<6?2:3]),k=>`${k} nghĩa là?`,v=>`"${v}" tiếng Hàn là:`,(k,x)=>`${k} nghĩa là ${x}`);
   else if(s>4)facts(P((s==5?LY:HOA)[g]),k=>`${k} là?`,v=>`"${v}" là:`,(k,x)=>`${k} là ${x}`);
   else facts(P(DIA[g]),k=>`${k} là?`,v=>`"${v}" là:`,(k,x)=>`${k} là ${x}`);
+  pool.push(...(load('bank',{})[`${s}_${g}`]||[]));
   const u=[...new Map(pool.map(x=>[id(x),x])).values()],fresh=mix(u.filter(x=>!old.has(id(x)))),set=[...fresh,...mix(u.filter(x=>old.has(id(x))))].slice(0,30);
   if(!thu)save(key,(fresh.length<30?set.map(id):[...old,...set.map(id)]).slice(-900));
   return mix(set);
@@ -761,6 +763,50 @@ const HOA={
 8:"Kí hiệu của oxygen:O,Kí hiệu của hydrogen:H,Kí hiệu của carbon:C,Kí hiệu của sắt:Fe,Kí hiệu của đồng:Cu,Kí hiệu của natri:Na,Công thức của nước:H₂O,Công thức của khí carbon dioxide:CO₂,Công thức của muối ăn:NaCl,Màu quỳ tím trong dung dịch axit:đỏ,Màu quỳ tím trong dung dịch bazơ:xanh,pH của dung dịch trung tính:7",
 9:"Kí hiệu của nhôm:Al,Kí hiệu của kẽm:Zn,Kí hiệu của bạc:Ag,Công thức của vôi sống:CaO,Công thức của đá vôi:CaCO₃,Công thức của axit sunfuric:H₂SO₄,Công thức của metan:CH₄,Công thức của etilen:C₂H₄,Công thức của axetilen:C₂H₂,Công thức của rượu etylic:C₂H₅OH,Công thức của axit axetic:CH₃COOH"};
 eyes();loginView();
+
+</script>
+<script>
+// v2.2: giao diện máy tính · môn tiếng Hàn · giọng chào dịu dàng
+document.head.insertAdjacentHTML('beforeend',`<style>
+@media(min-width:900px){
+  html{background:#fff4d6}
+  body{max-width:1000px;zoom:1.3;padding:18px 24px 90px}
+  #app{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}
+  #app>*{grid-column:1/-1}
+  #app>.c.r:not(.hi),#app>.c.k{grid-column:auto}
+  nav{left:50%;right:auto;width:min(1000px,100%);transform:translateX(-50%);border-radius:18px 18px 0 0}
+  nav button{font-size:13px;padding:8px 0}
+}
+@media(min-width:900px) and (max-width:1300px){body{zoom:1.1}}
+</style>`);
+const subs=g=>SUB.map((s,k)=>[s,k]).filter(([s,k])=>k<nS(g)||k==7);
+const HAN={
+1:"안녕하세요:Xin chào,감사합니다:Cảm ơn,미안합니다:Xin lỗi,네:Vâng,아니요:Không,엄마:Mẹ,아빠:Bố,물:Nước,사과:Quả táo,고양이:Con mèo,강아지:Con chó,하나:Số một,둘:Số hai,셋:Số ba,빨강:Màu đỏ,파랑:Màu xanh dương,학교:Trường học",
+2:"책:Quyển sách,연필:Bút chì,선생님:Giáo viên,친구:Bạn bè,가족:Gia đình,할머니:Bà,할아버지:Ông,밥:Cơm,우유:Sữa,김치:Kim chi,학생:Học sinh,집:Ngôi nhà,하늘:Bầu trời,꽃:Bông hoa,오늘:Hôm nay,내일:Ngày mai",
+3:"도서관:Thư viện,병원:Bệnh viện,공부:Việc học,시험:Kì thi,숙제:Bài tập về nhà,여행:Du lịch,한국:Hàn Quốc,베트남:Việt Nam,좋아요:Tốt,맛있어요:Ngon,행복:Hạnh phúc,건강:Sức khỏe,우정:Tình bạn,꿈:Ước mơ,노력:Nỗ lực,감사:Lòng biết ơn"};
+loginView();
+
+</script>
+<script>
+// v2.3: kho câu hỏi cập nhật từ web (questions.json trên GitHub), không cần cài lại app
+const BANK_URL=`https://raw.githubusercontent.com/${REPO}/main/questions.json`;
+function parseBank(arr){
+  const bank={},ok=s=>typeof s=='string'&&s.trim()&&s.length<300;
+  if(!Array.isArray(arr))return bank;
+  for(const e of arr){
+    const s=SUB.findIndex(x=>x[1]==e.mon);if(s<0||!ok(e.q)||!ok(String(e.a)))continue;
+    const a=String(e.a).trim(),sai=Array.isArray(e.sai)?e.sai.filter(ok).map(x=>x.trim()).slice(0,3):[];
+    const x=sai.length?{q:e.q.trim(),a,o:mix([a,...sai])}:{q:e.q.trim(),a:a.toLowerCase().replace('.',',')};
+    for(const g of [].concat(e.lop??[1,2,3,4,5,6,7,8,9]))(bank[`${s}_${g}`]||=[]).push(x);
+  }
+  return bank;
+}
+async function loadBank(){
+  try{const r=await fetch(BANK_URL+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    save('bank',parseBank(await r.json()));save('bankAt',Date.now())}catch(e){}
+}
+if(Date.now()-load('bankAt',0)>6*36e5)loadBank();
+setInterval(()=>{if(Date.now()-load('bankAt',0)>6*36e5)loadBank()},36e5);
 
 </script>
 </body></html>
