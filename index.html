@@ -81,7 +81,7 @@ function sha256(s){
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rand=()=>crypto.getRandomValues(new Uint8Array(32));
 const Android={
-  ver:()=>'1.9',
+  ver:()=>'2.1',
   hash:sha256,
   speak(t){
     if(!window.speechSynthesis)return;
@@ -143,6 +143,22 @@ async function ensureCloud(){
   const j=await post(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FB.key}`,JSON.stringify({returnSecureToken:true}));
   cloud={url:FB.url.trim().replace(/\/+$/,''),key:FB.key,rt:j.refreshToken,mail:'Tự động',auto:true};save('cloud',cloud);
 }
+function merge(l,f){
+  for(const r of [l,f])if(!r.ts){r.ts={};r.t0=r.t||0}
+  const at=(r,k)=>r.ts[k]??r.t0??0;
+  for(const k of new Set([l,f].flatMap(r=>[...Object.keys(r),...Object.keys(r.ts)])))
+    if(!['t','t0','ts'].includes(k)&&at(f,k)>at(l,k)){if(k in f)l[k]=f[k];else delete l[k];l.ts[k]=at(f,k)}
+  l.t=Math.max(l.t||0,f.t||0);
+}
+// bài đang làm dở cũng đi theo tài khoản sang máy khác
+function drafts(far){
+  const fin=load('fin',{}),w={};
+  for(const k in far.fin)fin[k]=Math.max(fin[k]||0,far.fin[k]);
+  for(const n in users)for(let s=0;s<7;s++){const key=`w_${n}_${s}`;
+    const best=[load(key,null),far.w?.[key]].filter(d=>d&&(d.t||0)>=(fin[key]||0)&&!(d.g&&d.g!=users[n].g)).sort((a,b)=>b.i-a.i||(b.t||0)-(a.t||0))[0];
+    if(best){w[key]=best;save(key,best)}else localStorage.removeItem(key)}
+  save('fin',fin);return{w,fin};
+}
 async function doSync(){
   if(AUTO())await ensureCloud();
   if(!cloud)return;
@@ -150,7 +166,7 @@ async function doSync(){
   const url=`${cloud.url}/${AUTO()?'hoctap':'families/'+t.user_id}.json?auth=${t.id_token}`,r=await fetch(url);if(!r.ok)throw Error('Không đọc được dữ liệu, kiểm tra Rules');
   const far=JSON.parse(await r.json()||'{}'),gone=load('gone',{});
   for(const n in far.gone)gone[n]=Math.max(gone[n]||0,far.gone[n]);
-  for(const n in far.users)if(!users[n]||(far.users[n].t||0)>(users[n].t||0))users[n]=far.users[n];
+  for(const n in far.users)if(users[n])merge(users[n],far.users[n]);else users[n]=far.users[n];
   for(const n in users)if((gone[n]||0)>(users[n].t||0)){delete users[n];localStorage.removeItem('h_'+n)}
   const h={},on=load('on',{});
   for(const n in far.on)if(Math.abs(far.on[n])>Math.abs(on[n]||0))on[n]=far.on[n];
@@ -158,7 +174,8 @@ async function doSync(){
   for(const n in users){const m=new Map([...(far.h?.[n]||[]),...hist(n)].map(x=>[x.d+'|'+x.s,x]));
     h[n]=[...m.values()].sort((a,b)=>a.d.split('/').reverse().map(v=>v.padStart(2,'0')).join('').localeCompare(b.d.split('/').reverse().map(v=>v.padStart(2,'0')).join('')));save('h_'+n,h[n])}
   save('users',users);save('gone',gone);
-  const w=await fetch(url,{method:'PUT',body:JSON.stringify(JSON.stringify({users,gone,h,on}))});if(!w.ok)throw Error('Không ghi được, kiểm tra Rules');
+  const {w:wd,fin}=drafts(far);
+  const w=await fetch(url,{method:'PUT',body:JSON.stringify(JSON.stringify({users,gone,h,on,w:wd,fin}))});if(!w.ok)throw Error('Không ghi được, kiểm tra Rules');
   if(user&&!users[user])loginView();
 }
 function sync(){return queue=queue.then(doSync).then(()=>note='✅ Đã đồng bộ lúc '+new Date().toLocaleTimeString('vi-VN'),e=>note='⚠️ '+e.message)}
@@ -185,7 +202,9 @@ const AV=['🧒','👧','👦','🦉','🐱','🐼','🦁','🐰','👩','👨']
 let user,tab=0,users=load('users',{}),BK=null;
 function back(){if(!BK)return false;const f=BK;BK=null;f();return true}
 const dn=n=>users[n]?.dn||n;
-const U=()=>users[user], put=n=>{if(users[n])users[n].t=Date.now();save('users',users);sync()};
+const U=()=>users[user], put=n=>{const u=users[n];if(u){const old=load('users',{})[n]||{},now=Date.now();if(!u.ts){u.ts={};u.t0=old.t||0}
+  for(const k of new Set([...Object.keys(old),...Object.keys(u)]))if(!['t','t0','ts'].includes(k)&&JSON.stringify(old[k])!==JSON.stringify(u[k]))u.ts[k]=Math.max(now,(u.ts[k]||0)+1);
+  u.t=now}save('users',users);sync()};
 const find=n=>Object.keys(users).find(k=>k.toLowerCase()==n.toLowerCase());
 const bury=n=>{const g=load('gone',{});g[n]=Date.now();save('gone',g)};
 let opened='';
@@ -195,7 +214,7 @@ function tg(d){
   else if(opened==d.dataset.id)opened='';
 }
 const master=()=>Object.keys(users).find(n=>users[n].role=='chu');
-const kids=()=>Object.keys(users).filter(n=>users[n].role!='chu'&&!users[n].cho&&(users[n].by||master())==(U()?.role=='chu'?user:U()?.by||master()));
+const kids=()=>Object.keys(users).filter(n=>users[n].role!='chu'&&!users[n].cho&&!users[n].tu&&(users[n].by||master())==(U()?.role=='chu'?user:U()?.by||master()));
 const H=(n,s)=>Android.hash((users[n]?.salt||n)+'|'+s);
 const say=t=>$('msg').textContent=t, val=id=>$(id).value, nm=id=>val(id).trim().replace(/\s+/g,' ');
 const hist=n=>load('h_'+n,[]), avg=h=>h.length?Math.round(h.reduce((t,x)=>t+x.p,0)/h.length*10)/10:0;
@@ -249,7 +268,7 @@ function loginView(clear){
 }
 async function login(retry){
   let n=find(nm('n')),u=n&&users[n];
-  if(AUTO()&&!retry&&(!u||u.cho||u.p!==H(n,val('p')))){say('Đang kiểm tra máy chủ...');await sync();return login(1)}
+  if(AUTO()&&!retry){say('Đang tải dữ liệu mới...');await Promise.race([sync(),new Promise(r=>setTimeout(r,8000))]);return login(1)}
   if(!u)return say('Không có tài khoản này');
   if(u.role!='chu'&&u.fail>=5)return say('Tài khoản đã khóa. Nhờ tài khoản chủ khôi phục.');
   if(u.p===H(n,val('p'))){if(u.cho)return say('Tài khoản đang chờ admin duyệt');u.fail=0;put(n);return enter(n)}
@@ -296,7 +315,7 @@ function saveKid(i){
   const o=kids()[i],n=nm('n'),u=users[o],g=+val('g');
   if(!n)return say('Nhập tên');
   if(find(n)&&find(n)!=o)return say('Tên này đã có');
-  if(g!=u.g)[0,1,2,3,4].forEach(k=>localStorage.removeItem(`w_${o}_${k}`));
+  if(g!=u.g)[0,1,2,3,4,5,6].forEach(k=>localStorage.removeItem(`w_${o}_${k}`));
   u.g=g;u.dn=nm('d');
   if(n!=o){u.salt=u.salt||o;move(o,n);users[n]=u;delete users[o];bury(o)}
   put(n);manage();
@@ -328,19 +347,19 @@ function honor(){
   page('<h2>Bảng ghi danh</h2>'+(r.map((n,i)=>`<div class="c r">${av(n)}<div class="g">${['🥇','🥈','🥉'][i]||i+1+'.'} <b>${esc(dn(n))}</b></div><b class="sc">⭐ ${avg(hist(n))}</b></div>`).join('')||'<div class="c">Chưa có</div>'),1);
 }
 function start(k){
-  const key=`w_${user}_${k}`;if(!load(key,null))save(key,{i:0,set:makeSet(U().g,k),ans:[]});quiz(k);
+  const key=`w_${user}_${k}`;if(!load(key,null))save(key,{i:0,set:makeSet(U().g,k),ans:[],g:U().g,t:Date.now()});quiz(k);
 }
 function quiz(k){
   BK=home;const w=load(`w_${user}_${k}`),x=w.set[w.i];
   page(`<h2>${SUB[k][1]} · Câu ${w.i+1}/30</h2><div class="c"><h2>${esc(x.q)}</h2>${x.o?x.o.map((o,i)=>`<button class="o" onclick="answer(${k},${i})">${esc(o)}</button>`).join(''):`<input id="v" inputmode="${U().g>5||isNaN(x.a[0])?'text':'decimal'}" placeholder="Đáp án"><button onclick="answer(${k})">Trả lời</button>`}<p id="msg" class="bad"></p></div><button class="o" onclick="home()">Lưu và nghỉ</button>`);
 }
 function answer(k,i){
-  const key=`w_${user}_${k}`,w=load(key),x=w.set[w.i],v=x.o?x.o[i]:val('v').trim().replace('.',',').toLowerCase();
+  const key=`w_${user}_${k}`,w=load(key);if(!w)return home();const x=w.set[w.i],v=x.o?x.o[i]:val('v').trim().replace('.',',').toLowerCase();
   if(!v)return say('Em nhập đáp án nhé');
   w.ans[w.i]=v;w.i++;
   if(w.i<30){save(key,w);return quiz(k)}
   const list=w.set.map((q,j)=>({q:q.q,a:q.a,o:q.o,me:w.ans[j]})),c=list.filter(q=>q.me===q.a).length,h=hist(user);
-  h.push({d:today(),s:k,c,p:Math.max(1,Math.round(c/3*10)/10),list});save('h_'+user,h);localStorage.removeItem(key);sync();
+  h.push({d:today(),s:k,c,p:Math.max(1,Math.round(c/3*10)/10),list});save('h_'+user,h);save('fin',{...load('fin',{}),[key]:Date.now()});localStorage.removeItem(key);sync();
   tab=2;detail(h.length-1);
 }
 function settings(){
@@ -470,7 +489,7 @@ function delKid(i,b){
   const n=kids()[i];move(n);delete users[n];bury(n);put();manage();
 }
 function move(o,n){
-  ['h_'+o,'fix_'+o,...[0,1,2,3,4].flatMap(k=>[`w_${o}_${k}`,`seen_${o}_${k}`])].forEach(key=>{const v=localStorage.getItem(key);if(v&&n)localStorage.setItem(key.replace('_'+o,'_'+n),v);localStorage.removeItem(key)});
+  ['h_'+o,'fix_'+o,...[0,1,2,3,4,5,6].flatMap(k=>[`w_${o}_${k}`,`seen_${o}_${k}`])].forEach(key=>{const v=localStorage.getItem(key);if(v&&n)localStorage.setItem(key.replace('_'+o,'_'+n),v);localStorage.removeItem(key)});
 }
 function settings(){
   BK=()=>enter(user);const u=U(),kid=u.role!='chu',bio=load('bio',null)==user;
@@ -490,7 +509,7 @@ function edit(){
   if(!n)return say('Nhập tên đăng nhập');
   if(find(n)&&find(n)!=user)return say('Tên này đã có');
   u.dn=nm('d');
-  if(u.role!='chu'){const g=+val('g');if(g!=u.g)[0,1,2,3,4].forEach(k=>localStorage.removeItem(`w_${user}_${k}`));u.g=g}
+  if(u.role!='chu'){const g=+val('g');if(g!=u.g)[0,1,2,3,4,5,6].forEach(k=>localStorage.removeItem(`w_${user}_${k}`));u.g=g}
   if(n!=user){u.salt=u.salt||user;move(user,n);users[n]=u;delete users[user];bury(user);if(load('bio',null)==user)save('bio',n);user=n;save('me',n);save('last',n)}
   put(user);settings();say('Đã lưu');
 }
@@ -503,8 +522,8 @@ function pass(){
 
 </script>
 <script>
-SUB.push(['🏛️','Lịch sử'],['🌍','Địa lý']);
-const nS=g=>g>3?5:3;
+SUB.push(['🏛️','Lịch sử'],['🌍','Địa lý'],['⚡','Vật lý'],['⚗️','Hóa học']);
+const nS=g=>g>7?7:g>5?6:g>3?5:3;
 Object.assign(EN,{
 6:"neighbourhood:khu phố,museum:bảo tàng,temple:ngôi đền,adventure:chuyến phiêu lưu,creative:sáng tạo,friendly:thân thiện,planet:hành tinh,recycle:tái chế,furniture:đồ nội thất,festival:lễ hội",
 7:"hobby:sở thích,health:sức khỏe,community:cộng đồng,traffic:giao thông,pollution:ô nhiễm,energy:năng lượng,ingredient:nguyên liệu,instrument:nhạc cụ,donate:quyên góp,vehicle:xe cộ",
@@ -570,6 +589,7 @@ function makeSet(g,s,thu){
   else if(s==3){const l=P(SU[g]);
     facts(l,k=>`${k} diễn ra năm nào?`,v=>`Năm ${v} gắn với sự kiện nào?`,(k,x)=>`${k} diễn ra năm ${x}`);
     l.forEach(([k,v],i)=>{pool.push({q:`Điền năm: ${k}`,a:v});l.slice(i+1).forEach(([k2,v2])=>pool.push(mc(`"${k}" diễn ra trước hay sau "${k2}"?`,+v<+v2?'Trước':'Sau',[+v<+v2?'Sau':'Trước'])))})}
+  else if(s>4)facts(P((s==5?LY:HOA)[g]),k=>`${k} là?`,v=>`"${v}" là:`,(k,x)=>`${k} là ${x}`);
   else facts(P(DIA[g]),k=>`${k} là?`,v=>`"${v}" là:`,(k,x)=>`${k} là ${x}`);
   const u=[...new Map(pool.map(x=>[id(x),x])).values()],fresh=mix(u.filter(x=>!old.has(id(x)))),set=[...fresh,...mix(u.filter(x=>old.has(id(x))))].slice(0,30);
   if(!thu)save(key,(fresh.length<30?set.map(id):[...old,...set.map(id)]).slice(-900));
@@ -578,7 +598,7 @@ function makeSet(g,s,thu){
 
 </script>
 <script>
-// v1.9: quản lý gọn, quên mật khẩu, online/offline
+// v2.0: quản lý gọn, quên mật khẩu, online/offline
 document.head.insertAdjacentHTML('beforeend',`<style>
 .hi{padding:8px 10px}.hi .av{width:36px;height:36px;line-height:36px;font-size:20px}
 .hd{display:flex;align-items:center;justify-content:space-between}.hd h2{margin:6px 2px}
@@ -622,10 +642,10 @@ async function forgot(){
   say('Đã gửi. Chờ tài khoản chủ Confirm OK...');
 }
 async function confirmPass(i){
-  const n=kids()[i],u=users[n],p=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+  const n=typeof i=='string'?i:kids()[i],u=users[n],p=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
   const k=await crypto.subtle.importKey('jwk',u.pk,RSA,false,['encrypt']);
   u.tam=to64(await crypto.subtle.encrypt(RSA,k,new TextEncoder().encode(p)));
-  u.p=H(n,p);u.fail=0;u.moi=p;delete u.quen;delete u.pk;put(n);manage();
+  u.p=H(n,p);u.fail=0;u.moi=p;u.cap=Date.now();delete u.quen;delete u.pk;put(n);manage();
 }
 async function showNew(){
   const f=load('fk',null),box=$('moi');if(!f||!box||!users[f.n]?.tam)return;
@@ -646,22 +666,101 @@ const enterOld=enter;
 enter=function(n){
   mark(n,true);if(load('fk',null)?.n==n)localStorage.removeItem('fk');
   const u=users[n];if(u.role!='chu'&&(u.moi||u.tam||u.quen)){delete u.moi;delete u.tam;delete u.quen;delete u.pk;put(n)}
-  enterOld(n);sync();
+  enterOld(n);sync().then(()=>{if(user==n)redraw()});
 };
 const resetOld=resetKid;
 resetKid=function(i){const u=users[kids()[i]];if(val('r'+i).length>=4){delete u.moi;delete u.tam;delete u.quen;delete u.pk}resetOld(i)};
+// vẽ lại màn hình chính khi có dữ liệu mới từ máy khác
+function redraw(){
+  if([...document.querySelectorAll('#app input')].some(x=>x.value&&x.type!='hidden')||document.querySelector('details[open]'))return;
+  const t=[...document.querySelectorAll('#app h2')].map(x=>x.textContent).join();
+  if(t.includes('Bài hôm nay'))home();else if(t.includes('Tài khoản nhánh ('))manage();
+}
 // nhịp cập nhật online và yêu cầu mới
 async function beat(){
   if(document.hidden)return;
-  if(user){mark(user,true);const before=JSON.stringify([pending(),kids().map(n=>users[n].quen)]);await sync();
-    const onList=user&&U().role=='chu'&&$('app').querySelector('.hd');
-    const busy=[...document.querySelectorAll('#app input')].some(x=>x.value&&x.type!='hidden')||document.querySelector('details[open]');
-    if(onList&&!busy)manage();}
+  if(user){mark(user,true);await sync();if(user)redraw()}
   else if(load('fk',null)){await sync();showNew()}
 }
 setInterval(beat,30000);
 document.addEventListener('visibilitychange',()=>{if(user){mark(user,!document.hidden);sync()}});
 loginView();
+
+</script>
+<script>
+// v2.1: Lý, Hóa · mắt xem mật khẩu · đăng ký tự duyệt · thi đua chung
+document.head.insertAdjacentHTML('beforeend','<style>.pwb{display:block;position:relative}.pwb input{padding-right:46px}.pwb button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;margin:0;padding:0;background:none;border:0;box-shadow:none;font-size:18px}</style>');
+function eyes(){
+  document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{
+    i.dataset.eye=1;const w=document.createElement('span'),b=document.createElement('button');
+    w.className='pwb';b.type='button';b.textContent='👁️';b.setAttribute('aria-label','Hiện mật khẩu');
+    b.onclick=()=>{const an=i.type=='password';i.type=an?'text':'password';b.textContent=an?'🙈':'👁️';b.setAttribute('aria-label',an?'Ẩn mật khẩu':'Hiện mật khẩu')};
+    i.before(w);w.append(i,b);
+  });
+}
+new MutationObserver(eyes).observe(document.body,{childList:true,subtree:true});
+
+// đăng ký là dùng được ngay, độc lập với tài khoản chủ
+async function reg(){
+  const typed=nm('n'),p=val('p'),g=+val('g'),d=nm('d');
+  if(!typed||p.length<4)return say('Nhập tên và mật khẩu từ 4 ký tự');
+  say('Đang đăng ký...');await Promise.race([sync(),new Promise(r=>setTimeout(r,8000))]);
+  if(find(typed))return say('Tên này đã có');
+  users[typed]={role:'nhanh',tu:1,dk:Date.now(),g,dn:d,p:H(typed,p)};put(typed);enter(typed);
+}
+const regOld=regForm;
+regForm=function(){regOld();document.querySelectorAll('#app button').forEach(b=>{if(b.textContent.includes('duyệt'))b.textContent='Đăng ký và vào học'})};
+
+const selfs=()=>Object.keys(users).filter(n=>users[n].tu).sort((a,b)=>(users[b].dk||0)-(users[a].dk||0));
+const when=t=>t?new Date(t).toLocaleString('vi-VN'):'';
+function logs(){
+  BK=manage;const S=selfs(),C=Object.keys(users).filter(n=>users[n].cap).sort((a,b)=>users[b].cap-users[a].cap);
+  page(`<button class="o" onclick="manage()">‹ Quay lại</button><h2>📜 Lịch sử</h2><h3>Tài khoản tự đăng ký (${S.length})</h3>`+
+  (S.map((n,i)=>`<div class="c k"><div class="r">${av(n)}<div class="g"><b>${esc(dn(n))}</b><small>${state(n)} · Lớp ${users[n].g} · ${when(users[n].dk)}</small></div>${users[n].quen?`<button class="s" onclick="confirmPass(selfs()[${i}]).then(logs)">✅ Confirm OK</button>`:''}</div>${users[n].moi?`<small>Mật khẩu mới: <b style="display:inline">${esc(users[n].moi)}</b></small>`:''}</div>`).join('')||'<div class="c">Chưa có</div>')+
+  '<h3>Cấp lại mật khẩu</h3>'+(C.map(n=>`<div class="c k"><b>${esc(dn(n))}</b><small>${when(users[n].cap)}</small></div>`).join('')||'<div class="c">Chưa có</div>'));
+}
+const manageOld=manage;
+manage=function(){
+  for(const n in users)if(users[n].cho){delete users[n].cho;users[n].tu=1;users[n].dk=users[n].t;put(n)}
+  manageOld();
+  const q=selfs().filter(n=>users[n].quen).length;
+  document.querySelector('#app .hd').insertAdjacentHTML('afterend',`<div class="r"><button class="o g" onclick="honor()">🏆 Thi đua</button><button class="o g" onclick="logs()">📜 Lịch sử${q?' ('+q+' chờ)':''}</button></div>`);
+};
+
+// thi đua chung mọi tài khoản
+honor=function(){
+  const chu=U().role=='chu';BK=chu?manage:home;tab=3;
+  const r=Object.keys(users).filter(n=>users[n].role!='chu'&&!users[n].cho).sort((a,b)=>avg(hist(b))-avg(hist(a))||hist(b).length-hist(a).length);
+  page((chu?'<button class="o" onclick="manage()">‹ Quay lại</button>':'')+`<h2>Bảng thi đua (${r.length})</h2>`+(r.map((n,i)=>`<div class="c r">${av(n)}<div class="g">${['🥇','🥈','🥉'][i]||i+1+'.'} <b>${esc(dn(n))}</b><br><small>Lớp ${users[n].g} · ${hist(n).length} bài</small></div><b class="sc">⭐ ${avg(hist(n))}</b></div>`).join('')||'<div class="c">Chưa có</div>'),chu?0:1);
+};
+
+// quên mật khẩu: máy đã từng đăng nhập thì tự cấp ngay; máy lạ chờ Confirm OK
+const trusted=n=>load('tin',[]).includes(n)||load('last',null)==n;
+const enter21=enter;
+enter=function(n){save('tin',[...new Set([...load('tin',[]),n])]);enter21(n)};
+const forgotOld=forgot;
+forgot=async function(){
+  const typed=nm('n');if(!typed)return say('Nhập tên đăng nhập trước');
+  say('Đang cấp mật khẩu...');await Promise.race([sync(),new Promise(r=>setTimeout(r,8000))]);
+  const n=find(typed),u=users[n];
+  if(!u||u.role=='chu'||!trusted(n))return forgotOld();
+  if(note.startsWith('⚠️'))return say('Chưa cấp được, hãy kiểm tra mạng');
+  const p=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+  u.p=H(n,p);u.fail=0;u.cap=Date.now();delete u.quen;delete u.pk;delete u.tam;put(n);
+  localStorage.removeItem('fk');say('');
+  $('moi').innerHTML=`<div class="card">🔑 Mật khẩu mới của <b>${esc(dn(n))}</b>: <b style="font-size:24px">${p}</b></div>`;
+};
+
+// Vật lý (lớp 6–9), Hóa học (lớp 8–9)
+const LY={
+6:"Đơn vị đo chiều dài chuẩn:mét,Đơn vị đo khối lượng chuẩn:kilôgam,Đơn vị đo lực:niutơn,Đơn vị đo thời gian chuẩn:giây,Dụng cụ đo lực:lực kế,Dụng cụ đo nhiệt độ:nhiệt kế,Dụng cụ đo thể tích chất lỏng:bình chia độ,Lực hút của Trái Đất:trọng lực,Nhiệt độ sôi của nước:100°C,Nhiệt độ đông đặc của nước:0°C",
+7:"Đơn vị tần số:héc,Đơn vị độ to của âm:đêxiben,Dụng cụ đo tốc độ trên xe:tốc kế,Công thức tính tốc độ:v = s/t,Môi trường không truyền được âm:chân không,Ảnh của vật qua gương phẳng:ảnh ảo,Tương tác giữa hai cực cùng tên của nam châm:đẩy nhau,Tương tác giữa hai cực khác tên của nam châm:hút nhau,Hướng mà kim la bàn chỉ:Bắc - Nam,Góc phản xạ so với góc tới:bằng nhau",
+8:"Công thức khối lượng riêng:D = m/V,Công thức áp suất:p = F/S,Đơn vị áp suất:paxcan,Lực chất lỏng đẩy vật nhúng trong nó:lực đẩy Ác-si-mét,Dụng cụ đo cường độ dòng điện:ampe kế,Dụng cụ đo hiệu điện thế:vôn kế,Đơn vị cường độ dòng điện:ampe,Đơn vị hiệu điện thế:vôn,Hạt mang điện âm trong nguyên tử:êlectron,Cách truyền nhiệt qua chân không:bức xạ nhiệt",
+9:"Công thức định luật Ôm:I = U/R,Đơn vị điện trở:ôm,Đơn vị công suất:oát,Đơn vị năng lượng:jun,Công thức công suất điện:P = U × I,Công thức động năng:Wđ = ½mv²,Thấu kính rìa mỏng:thấu kính hội tụ,Thấu kính rìa dày:thấu kính phân kì,Ánh sáng bị gãy khúc tại mặt phân cách:khúc xạ ánh sáng,Điện trở tương đương khi mắc nối tiếp:R = R1 + R2"};
+const HOA={
+8:"Kí hiệu của oxygen:O,Kí hiệu của hydrogen:H,Kí hiệu của carbon:C,Kí hiệu của sắt:Fe,Kí hiệu của đồng:Cu,Kí hiệu của natri:Na,Công thức của nước:H₂O,Công thức của khí carbon dioxide:CO₂,Công thức của muối ăn:NaCl,Màu quỳ tím trong dung dịch axit:đỏ,Màu quỳ tím trong dung dịch bazơ:xanh,pH của dung dịch trung tính:7",
+9:"Kí hiệu của nhôm:Al,Kí hiệu của kẽm:Zn,Kí hiệu của bạc:Ag,Công thức của vôi sống:CaO,Công thức của đá vôi:CaCO₃,Công thức của axit sunfuric:H₂SO₄,Công thức của metan:CH₄,Công thức của etilen:C₂H₄,Công thức của axetilen:C₂H₂,Công thức của rượu etylic:C₂H₅OH,Công thức của axit axetic:CH₃COOH"};
+eyes();loginView();
 
 </script>
 </body></html>
